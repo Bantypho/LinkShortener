@@ -101,4 +101,81 @@ class LinkServiceTest {
         assertThrows(IllegalArgumentException.class, () ->
                 service.createLink("https://google.com", "user-1", 0));
     }
+    @Test
+    void shouldReturnNullForUnknownCode() {
+        LinkService service = new LinkService(
+            new LinkRepository(), Duration.ofHours(24));
+
+        assertNull(service.getLinkForClick("unknown"));
+    }
+
+    @Test
+    void shouldReturnOnlyOwnersLinks() {
+        LinkService service = new LinkService(
+            new LinkRepository(), Duration.ofHours(24));
+
+        service.createLink("https://google.com", "user-1", 5);
+        service.createLink("https://yandex.ru", "user-2", 5);
+
+        assertEquals(1, service.getLinksByOwner("user-1").size());
+    }
+
+    @Test
+    void shouldCountClicks() {
+        LinkService service = new LinkService(
+            new LinkRepository(), Duration.ofHours(24));
+
+        Link link = service.createLink(
+            "https://google.com", "user-1", 5);
+
+        service.getLinkForClick(link.getShortCode());
+
+        assertEquals(1, link.getClicks());
+    }
+
+    @Test
+    void shouldRejectLimitBelowCurrentClicks() {
+        LinkService service = new LinkService(
+            new LinkRepository(), Duration.ofHours(24));
+
+        Link link = service.createLink(
+            "https://google.com", "user-1", 5);
+
+        service.getLinkForClick(link.getShortCode());
+        service.getLinkForClick(link.getShortCode());
+
+        assertFalse(service.editLimit(link.getShortCode(), "user-1", 1));
+    }
+
+    @Test
+    void shouldRejectZeroNewLimit() {
+        LinkService service = new LinkService(
+            new LinkRepository(), Duration.ofHours(24));
+
+        Link link = service.createLink(
+            "https://google.com", "user-1", 5);
+
+        assertFalse(service.editLimit(link.getShortCode(), "user-1", 0));
+    }
+
+    @Test
+    void shouldRejectDeleteOfMissingLink() {
+        LinkService service = new LinkService(
+            new LinkRepository(), Duration.ofHours(24));
+
+        assertFalse(service.deleteLink("unknown", "user-1"));
+    }
+
+    @Test
+    void shouldCleanExpiredLinks() {
+        LinkRepository repository = new LinkRepository();
+        LinkService service = new LinkService(repository, Duration.ofSeconds(-1));
+
+        Link link = service.createLink(
+            "https://google.com", "user-1", 5);
+
+        service.cleanExpiredLinks();
+
+        assertNull(repository.findByCode(link.getShortCode()));
+    }
 }
