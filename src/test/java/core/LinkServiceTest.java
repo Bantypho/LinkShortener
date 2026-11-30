@@ -1,4 +1,3 @@
-
 package core;
 
 import infra.LinkRepository;
@@ -86,7 +85,7 @@ class LinkServiceTest {
     @Test
     void shouldRejectExpiredLink() {
         LinkService service = new LinkService(
-                new LinkRepository(), Duration.ZERO);
+                new LinkRepository(), Duration.ofSeconds(-1));
 
         Link link = service.createLink(
                 "https://google.com", "user-1", 5);
