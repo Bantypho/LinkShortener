@@ -19,14 +19,17 @@ public class Main {
     private static String userId;
     private static String baseUrl;
     private static int defaultLimit;
+    private static int codeLength;
+    private static int ttlHours;
 
     public static void main(String[] args) {
         loadConfig();
         userId = loadUserId();
 
         service = new LinkService(
-                new LinkRepository(),
-                Duration.ofHours(getTtlHours())
+            new LinkRepository(),
+            Duration.ofHours(ttlHours),
+            codeLength
         );
 
         while (true) {
@@ -54,7 +57,7 @@ public class Main {
         Properties properties = new Properties();
 
         try (InputStream input = Main.class.getClassLoader()
-                .getResourceAsStream("config.properties")) {
+            .getResourceAsStream("config.properties")) {
 
             if (input != null) {
                 properties.load(input);
@@ -64,31 +67,22 @@ public class Main {
         }
 
         baseUrl = properties.getProperty(
-                "link.base.url", "http://localhost:8080/");
+            "link.base.url", "http://localhost:8080/");
 
         defaultLimit = Integer.parseInt(properties.getProperty(
-                "link.default.max.clicks", "10"));
-    }
+            "link.default.max.clicks", "10"));
 
-    private static int getTtlHours() {
-        Properties properties = new Properties();
+        codeLength = Integer.parseInt(properties.getProperty(
+            "link.code.length", "8"));
 
-        try (InputStream input = Main.class.getClassLoader()
-                .getResourceAsStream("config.properties")) {
-            if (input != null) {
-                properties.load(input);
-            }
-        } catch (Exception ignored) {
-        }
-
-        return Integer.parseInt(
-                properties.getProperty("link.ttl.hours", "24"));
+        ttlHours = Integer.parseInt(properties.getProperty(
+            "link.ttl.hours", "24"));
     }
 
     private static String loadUserId() {
         try {
             java.nio.file.Path path =
-                    java.nio.file.Path.of("user.uuid");
+                java.nio.file.Path.of("user.uuid");
 
             if (java.nio.file.Files.exists(path)) {
                 return java.nio.file.Files.readString(path).trim();
@@ -121,8 +115,8 @@ public class Main {
         try {
             URI uri = URI.create(url);
             if (!("http".equalsIgnoreCase(uri.getScheme())
-                    || "https".equalsIgnoreCase(uri.getScheme()))
-                    || uri.getHost() == null) {
+                || "https".equalsIgnoreCase(uri.getScheme()))
+                || uri.getHost() == null) {
                 System.out.println("Введите корректный URL (http/https).");
                 return;
             }
@@ -132,7 +126,7 @@ public class Main {
         }
 
         System.out.print("Лимит переходов (Enter = "
-                + defaultLimit + "): ");
+            + defaultLimit + "): ");
         String input = scanner.nextLine().trim();
 
         int limit;
@@ -169,7 +163,7 @@ public class Main {
             System.out.println("Код: " + link.getShortCode());
             System.out.println("URL: " + link.getOriginalUrl());
             System.out.println("Переходы: " + link.getClicks()
-                    + "/" + link.getMaxClicks());
+                + "/" + link.getMaxClicks());
             System.out.println("Истекает: " + link.getExpiresAt());
         }
     }
@@ -180,20 +174,18 @@ public class Main {
 
         Link link = service.getLinkForClick(code);
 
-
         if (link == null) {
             System.out.println("Ссылка недоступна, истекла "
-                    + "или лимит переходов исчерпан.");
+                + "или лимит переходов исчерпан.");
             return;
         }
-
 
         try {
             if (Desktop.isDesktopSupported()) {
                 Desktop.getDesktop().browse(new URI(link.getOriginalUrl()));
                 System.out.println("Ссылка открыта в браузере.");
                 System.out.println("Переходы: " + link.getClicks()
-                        + "/" + link.getMaxClicks());
+                    + "/" + link.getMaxClicks());
             } else {
                 System.out.println("Открытие браузера не поддерживается.");
                 System.out.println("URL: " + link.getOriginalUrl());
@@ -215,7 +207,7 @@ public class Main {
                 System.out.println("Лимит успешно изменён.");
             } else {
                 System.out.println("Не удалось изменить лимит. "
-                        + "Проверьте код, права и значение лимита.");
+                    + "Проверьте код, права и значение лимита.");
             }
         } catch (NumberFormatException e) {
             System.out.println("Введите корректное число.");

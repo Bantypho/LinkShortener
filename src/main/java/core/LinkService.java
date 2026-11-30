@@ -1,4 +1,3 @@
-
 package core;
 
 import infra.LinkRepository;
@@ -9,14 +8,26 @@ import java.time.LocalDateTime;
 public class LinkService {
     private final LinkRepository repository;
     private final Duration ttl;
+    private final int codeLength;
     private final SecureRandom random = new SecureRandom();
 
     private static final String CHARACTERS =
-            "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
+    // Старый конструктор оставляем для совместимости с тестами
     public LinkService(LinkRepository repository, Duration ttl) {
+        this(repository, ttl, 8);
+    }
+
+    // Новый конструктор с настройкой длины кода
+    public LinkService(LinkRepository repository, Duration ttl, int codeLength) {
+        if (codeLength < 1) {
+            throw new IllegalArgumentException("Длина кода должна быть больше 0");
+        }
+
         this.repository = repository;
         this.ttl = ttl;
+        this.codeLength = codeLength;
     }
 
     public Link createLink(String url, String ownerId, int maxClicks) {
@@ -32,8 +43,8 @@ public class LinkService {
         LocalDateTime now = LocalDateTime.now();
 
         Link link = new Link(
-                code, url, ownerId,
-                now, now.plus(ttl), maxClicks
+            code, url, ownerId,
+            now, now.plus(ttl), maxClicks
         );
 
         repository.save(link);
@@ -43,9 +54,9 @@ public class LinkService {
     private String generateCode() {
         StringBuilder code = new StringBuilder();
 
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < codeLength; i++) {
             code.append(CHARACTERS.charAt(
-                    random.nextInt(CHARACTERS.length())));
+                random.nextInt(CHARACTERS.length())));
         }
 
         return code.toString();
@@ -69,9 +80,9 @@ public class LinkService {
         Link link = repository.findByCode(code);
 
         if (link == null
-                || !link.getOwnerId().equals(ownerId)
-                || newLimit < 1
-                || newLimit < link.getClicks()) {
+            || !link.getOwnerId().equals(ownerId)
+            || newLimit < 1
+            || newLimit < link.getClicks()) {
             return false;
         }
 
