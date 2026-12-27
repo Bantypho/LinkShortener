@@ -21,8 +21,4 @@ RUN mkdir -p /data
 
 WORKDIR /data
 
-<<<<<<< HEAD
 ENTRYPOINT ["java", "-cp", "/app/classes", "org.example.Main"]
-=======
-ENTRYPOINT ["java", "-cp", "/app/classes", "org.example.Main"]
->>>>>>> 8daba78 (Add Docker build and publish workflow)
