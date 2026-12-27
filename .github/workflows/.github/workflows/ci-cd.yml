@@ -1,5 +1,5 @@
 
-name: Java CI
+name: Java CI/CD
 
 on:
   push:
@@ -9,6 +9,7 @@ on:
 
 jobs:
   build:
+    name: Build and Test
     runs-on: ubuntu-latest
 
     steps:
@@ -23,4 +24,15 @@ jobs:
           cache: maven
 
       - name: Run tests
-        run: mvn test
+        run: mvn -B test
+
+      - name: Build project
+        run: mvn -B package -DskipTests
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LinkShortener-JAR
+          path: target/*.jar
+          if-no-files-found: error
+          retention-days: 7
